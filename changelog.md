@@ -1,3 +1,6 @@
+# v1.2.0
+- Updated For Geode v6.0.0 and GD 2.2091
+
 # v1.1.2
 - Fixed cursor staying hidden on level complete screen
 

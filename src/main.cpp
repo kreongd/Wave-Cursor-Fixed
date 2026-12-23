@@ -2,12 +2,6 @@
 
 using namespace geode::prelude;
 
-#include <Geode/binding/GameManager.hpp>
-#include <Geode/binding/SimplePlayer.hpp>
-#include <Geode/binding/PlayLayer.hpp>
-#include <Geode/ui/OverlayManager.hpp>
-#include <Geode/cocos/textures/CCTextureCache.h>
-#include <Geode/utils/cocos.hpp>
 #include <Geode/modify/GJGarageLayer.hpp>
 #include <Geode/modify/CharacterColorPage.hpp>
 

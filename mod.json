@@ -1,10 +1,10 @@
 {
-    "geode": "5.7.1",
+    "geode": "6.0.0",
     "gd": {
-        "win": "2.2081",
-        "mac": "2.2081"
+        "win": "2.2091",
+        "mac": "2.2091"
     },
-    "version": "v1.1.2",
+    "version": "v1.2.0",
     "id": "kreongd.wavecursorfixed",
     "name": "Wave Cursor Fixed",
     "developer": "KreonGD",
@@ -36,6 +36,6 @@
     },
     "links": {
         "community": "https://discord.gg/KwyC3c7bcP",
-        "source": "https://github.com/dickersonweston-eng/Wave-Cursor-Fixed"
+        "source": "https://github.com/kreongd/Wave-Cursor-Fixed"
     }
 }
