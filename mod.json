@@ -1,10 +1,10 @@
 {
-    "geode": "5.7.1",
+    "geode": "6.1.0",
     "gd": {
-        "win": "2.2081",
-        "mac": "2.2081"
+        "win": "2.2091",
+        "mac": "2.2091"
     },
-    "version": "v1.1.2",
+    "version": "v2.0.0",
     "id": "kreongd.wavecursorfixed",
     "name": "Wave Cursor Fixed",
     "developer": "KreonGD",
@@ -15,6 +15,36 @@
             "name": "Enable Trail",
             "description": "Show a trail effect following the cursor",
             "default": true
+        },
+        "trail-style": {
+            "name": "Trail Style",
+            "description": "Which Trail Sprite Is Used. 'Equipped' Follows Your Current Trail",
+            "type": "string",
+            "default": "Equipped",
+            "one-of": ["Equipped", "1", "2", "3", "4", "5", "6", "7"],
+            "enable-if": "setting:enable-trail",
+            "enable-if-description": "Enable Trail To Change This"
+        },
+        "trail-width": {
+            "name": "Trail Width",
+            "description": "How Wide The Cursor Trail Is",
+            "type": "float",
+            "default": 10.0,
+            "min": 5.0,
+            "max": 20.0,
+            "control": {
+                "slider": true
+            },
+            "enable-if": "setting:enable-trail",
+            "enable-if-description": "Enable Trail To Change This"
+        },
+        "trail-color": {
+            "name": "Trail Color",
+            "description": "The Color The Cursor Trail Is",
+            "type": "color",
+            "default": "#ffffff",
+            "enable-if": "setting:enable-trail",
+            "enable-if-description": "Enable Trail To Change This"
         },
         "cursor-size": {
             "type": "int",
@@ -35,7 +65,6 @@
         }
     },
     "links": {
-        "community": "https://discord.gg/KwyC3c7bcP",
-        "source": "https://github.com/dickersonweston-eng/Wave-Cursor-Fixed"
+        "source": "https://github.com/kreongd/Wave-Cursor-Fixed"
     }
 }

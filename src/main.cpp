@@ -1,25 +1,22 @@
 #include <Geode/Geode.hpp>
+#include <Geode/modify/GJGarageLayer.hpp>
+#include <Geode/modify/CharacterColorPage.hpp>
+#include <Geode/modify/CCEGLView.hpp>
+#include <string>
 
 using namespace geode::prelude;
 
-#include <Geode/binding/GameManager.hpp>
-#include <Geode/binding/SimplePlayer.hpp>
-#include <Geode/binding/PlayLayer.hpp>
-#include <Geode/ui/OverlayManager.hpp>
-#include <Geode/cocos/textures/CCTextureCache.h>
-#include <Geode/utils/cocos.hpp>
-#include <Geode/modify/GJGarageLayer.hpp>
-#include <Geode/modify/CharacterColorPage.hpp>
-
 #ifdef GEODE_IS_MACOS
 #include <CoreGraphics/CoreGraphics.h>
-#endif
 
-#ifdef GEODE_IS_MACOS
 extern "C" void platformHideCursorNS();
 extern "C" void platformShowCursorNS();
 #endif
+
 void createCursorNodes();
+void refreshTrail();
+static bool g_drawCursor = false;
+
 #ifdef GEODE_IS_MACOS
 void onAppBecameActive() {
     createCursorNodes();
@@ -43,14 +40,48 @@ void refreshCursorAppearance() {
     } else {
         cursor->disableGlowOutline();
     }
-
     cursor->setScale(Mod::get()->getSettingValue<int>("cursor-size") / 100.f);
 }
+
+class $modify(CCEGLView) {
+    static void onModify(auto& self) {
+        if (!self.setHookPriorityPre("cocos2d::CCEGLView::swapBuffers", Priority::Late)) {
+            log::warn("Could Not Set swapBuffers Hook Priority");
+        }
+    }
+
+    void swapBuffers() {
+        if (g_drawCursor) {
+            auto overlay = OverlayManager::get();
+            for (auto node : {
+                overlay->getChildByID("cursor-trail"_spr),
+                overlay->getChildByID("cursor"_spr)
+            }) {
+                if (!node) continue;
+                node->setVisible(true);
+                node->visit();
+                node->setVisible(false);
+            }
+        }
+        CCEGLView::swapBuffers();
+    }
+#ifdef GEODE_IS_WINDOWS
+    void showCursor(bool state) {
+        CCEGLView::showCursor(state && Mod::get()->getSettingValue<bool>("show-cursor"));
+    }
+
+    void toggleLockCursor(bool lock) {
+        CCEGLView::toggleLockCursor(lock);
+        if (!Mod::get()->getSettingValue<bool>("show-cursor")) this->showCursor(false);
+    }
+#endif
+};
 
 class $modify(GJGarageLayer) {
     void onSelect(CCObject* sender) {
         GJGarageLayer::onSelect(sender);
         refreshCursorAppearance();
+        refreshTrail();
     }
 };
 
@@ -71,15 +102,34 @@ void refreshTrail() {
     if (existing) {
         existing->removeFromParent();
     }
-
     if (!Mod::get()->getSettingValue<bool>("enable-trail")) return;
 
     auto gm = GameManager::get();
-    auto streakTexture = "streak_0" + std::to_string(gm->getPlayerStreak()) + "_001.png";
+    auto style = Mod::get()->getSettingValue<std::string>("trail-size");
+    int streak = style == "Equipped"
+        ? std::max(gm->getPlayerStreak(), 1)
+        : std::stoi(style);
+    auto file = fmt::format("streak_{:02}_001.png", streak);
+
+    auto texture = CCTextureCache::get()->addImage(file.c_str(), true);
+    if (!texture) {
+        log::warn("Could Not Load Trail Texture: {}", file);
+        return
+    }
+
+    auto color = Mod::get()->getSettingValue<ccColor3B>("trail-color");
+    
     auto trail = CCMotionStreak::create(
-        0.3f, 2.f, 10.f, ccWHITE,
-        CCTextureCache::get()->addImage(streakTexture.c_str(), true)
+        0.3f, 2.0f,
+        static_cast<float>(Mod::get()->getSettingValue<double>("trail-width")),
+        color, texture
     );
+    if (!trail) {
+        log::warn("Could Not Create The Cursor Trail");
+        return;
+    }
+
+    if (streak == 6) trail->enableRepeatMode(0.1f);
     trail->setBlendFunc({GL_SRC_ALPHA, GL_ONE});
     trail->setID("cursor-trail"_spr);
     trail->setZOrder(10066);
@@ -96,9 +146,14 @@ void createCursorNodes() {
     if (existingTrail) existingTrail->removeFromParent();
 
     auto cursorIcon = SimplePlayer::create(0);
+    if (!cursorIcon || !cursorIcon->m_outlineSprite) {
+        log::warn("Could Not Create The Cursor Image");
+        return;
+    }
     cursorIcon->setID("cursor-icon"_spr);
 
     auto cursor = CCNode::create();
+    if (!cursor) return;
     cursor->addChild(cursorIcon);
     cursor->setContentSize(cursorIcon->m_outlineSprite->getScaledContentSize());
     cursorIcon->setPosition(cursor->getContentSize() / 2);
@@ -116,13 +171,12 @@ class BasicScheduler : public CCObject {
     int m_hideCounter = 0;
 public:
     void update(float dt) {
-        if (auto scene = CCDirector::sharedDirector()->getRunningScene()) {
-            scene->reorderChild(OverlayManager::get(), 2000000000);
-        }
         auto cursor = static_cast<CCNode*>(OverlayManager::get()->getChildByID("cursor"_spr));
-
         auto trail = static_cast<CCMotionStreak*>(OverlayManager::get()->getChildByID("cursor-trail"_spr));
-        if (!cursor) return;
+        if (!cursor) {
+            g_drawCursor = false;
+            return;
+        }
 
         auto pl = PlayLayer::get();
         bool showCursor = (pl == nullptr) || pl->m_isPaused || pl->m_hasCompletedLevel;
@@ -132,10 +186,8 @@ public:
 
         if (trail) {
             auto icon = static_cast<SimplePlayer*>(OverlayManager::get()->getChildByIDRecursive("cursor-icon"_spr));
-            if (icon) {
-                trail->setPosition(cursor->convertToWorldSpace(icon->getPosition()));
-            }
-            trail->setVisible(showCursor);
+            if (icon) trail->setPosition(cursor->convertToWorldSpace(icon->getPosition()));
+            if (!showCursor) trail->reset();
         }
 
 #ifdef GEODE_IS_MACOS
@@ -159,6 +211,11 @@ $execute {
         platformHideCursorNS();
     }
 #endif
+#ifdef GEODE_IS_WINDOWS
+    if (!Mod::get()->getSettingValue<bool>("show-cursor")) {
+        CCEGLView::get()->showCursor(false);
+    }
+#endif
 
     Loader::get()->queueInMainThread([] {
         CCScheduler::get()->scheduleUpdateForTarget(new BasicScheduler(), 2000, false);
@@ -171,14 +228,26 @@ $execute {
         refreshTrail();
     });
 
+    listenForSettingChanges<double>("trail-width", [](double) {
+        refreshTrail();
+    });
+    listenForSettingChanges<std::string>("trail-style", [](std::string) {
+        refreshTrail();
+    });
+    listenForSettingChanges<ccColor3B>("trail-color", [](ccColor3B) {
+        refreshTrail();
+    });
+
     listenForSettingChanges<bool>("show-cursor", [](bool value) {
-    #ifdef GEODE_IS_MACOS
+#ifdef GEODE_IS_MACOS
         if (value) {
             platformShowCursorNS();
         } else {
             platformHideCursorNS();
         }
-    #endif
+#elif defined(GEODE_IS_WINDOWS)
+        CCEGLView::get()->showCursor(value);
+#endif
     });
 }
 
