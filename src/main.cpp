@@ -114,7 +114,7 @@ void refreshTrail() {
     auto texture = CCTextureCache::get()->addImage(file.c_str(), true);
     if (!texture) {
         log::warn("Could Not Load Trail Texture: {}", file);
-        return
+        return;
     }
 
     auto color = Mod::get()->getSettingValue<ccColor3B>("trail-color");
