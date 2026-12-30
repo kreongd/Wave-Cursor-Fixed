@@ -1,3 +1,6 @@
+# v2.0.1
+- Fixed Bugs
+
 # v2.0.0
 - System Cursor Now Correctly Hides On Windows
 - Wave Cursor Draws Above Mod Menus

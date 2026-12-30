@@ -105,7 +105,7 @@ void refreshTrail() {
     if (!Mod::get()->getSettingValue<bool>("enable-trail")) return;
 
     auto gm = GameManager::get();
-    auto style = Mod::get()->getSettingValue<std::string>("trail-size");
+    auto style = Mod::get()->getSettingValue<std::string>("trail-style");
     int streak = style == "Equipped"
         ? std::max(gm->getPlayerStreak(), 1)
         : std::stoi(style);
@@ -133,6 +133,7 @@ void refreshTrail() {
     trail->setBlendFunc({GL_SRC_ALPHA, GL_ONE});
     trail->setID("cursor-trail"_spr);
     trail->setZOrder(10066);
+    trail->setVisible(false);
     overlay->addChild(trail);
 }
 
@@ -161,6 +162,7 @@ void createCursorNodes() {
     cursor->setRotation(240.f);
     cursor->setID("cursor"_spr);
     cursor->setZOrder(10067);
+    cursor->setVisible(false);
     overlay->addChild(cursor);
 
     refreshCursorAppearance();
@@ -182,7 +184,7 @@ public:
         bool showCursor = (pl == nullptr) || pl->m_isPaused || pl->m_hasCompletedLevel;
 
         cursor->setPosition(geode::cocos::getMousePos());
-        cursor->setVisible(showCursor);
+        g_drawCursor = showCursor;
 
         if (trail) {
             auto icon = static_cast<SimplePlayer*>(OverlayManager::get()->getChildByIDRecursive("cursor-icon"_spr));
